@@ -1,0 +1,5 @@
+.env
+*.out
+bin/
+/bookstore-api
+/api
