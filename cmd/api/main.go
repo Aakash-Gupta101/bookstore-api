@@ -1,9 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"log"
 
+	"github.com/joho/godotenv"
+
+	"github.com/Aakash-Gupta101/bookstore-api/internal/config"
 	"github.com/Aakash-Gupta101/bookstore-api/internal/database"
 	"github.com/Aakash-Gupta101/bookstore-api/internal/handler"
 	"github.com/Aakash-Gupta101/bookstore-api/internal/model"
@@ -12,12 +14,14 @@ import (
 )
 
 func main() {
-	dsn := fmt.Sprintf(
-		"host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
-		"localhost", 5435, "bookstore", "bookstore", "bookstore",
-	)
+	godotenv.Load()
 
-	db, err := database.Connect(dsn)
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("config: %v", err)
+	}
+
+	db, err := database.Connect(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("connect to database: %v", err)
 	}
@@ -37,7 +41,7 @@ func main() {
 	authorHandler := handler.NewAuthorHandler(authorService)
 
 	r := handler.NewRouter(bookHandler, authorHandler)
-	if err := r.Run(":8080"); err != nil {
+	if err := r.Run(":" + cfg.Port); err != nil {
 		log.Fatal(err)
 	}
 }
