@@ -1,19 +1,42 @@
 package main
 
 import (
+	"fmt"
 	"log"
 
+	"github.com/Aakash-Gupta101/bookstore-api/internal/database"
 	"github.com/Aakash-Gupta101/bookstore-api/internal/handler"
+	"github.com/Aakash-Gupta101/bookstore-api/internal/model"
 	"github.com/Aakash-Gupta101/bookstore-api/internal/repository"
 	"github.com/Aakash-Gupta101/bookstore-api/internal/service"
 )
 
 func main() {
-	repo := repository.NewMemoryBookRepository()
-	books := service.NewBookService(repo)
-	bookHandler := handler.NewBookHandler(books)
-	r := handler.NewRouter(bookHandler)
+	dsn := fmt.Sprintf(
+		"host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
+		"localhost", 5435, "bookstore", "bookstore", "bookstore",
+	)
 
+	db, err := database.Connect(dsn)
+	if err != nil {
+		log.Fatalf("connect to database: %v", err)
+	}
+	log.Println("connected to PostgreSQL")
+
+	if err := db.AutoMigrate(&model.Author{}, &model.Book{}); err != nil {
+		log.Fatalf("migrate database: %v", err)
+	}
+
+	bookRepo := repository.NewGormBookRepository(db)
+	authorRepo := repository.NewGormAuthorRepository(db)
+
+	bookService := service.NewBookService(bookRepo)
+	authorService := service.NewAuthorService(authorRepo)
+
+	bookHandler := handler.NewBookHandler(bookService)
+	authorHandler := handler.NewAuthorHandler(authorService)
+
+	r := handler.NewRouter(bookHandler, authorHandler)
 	if err := r.Run(":8080"); err != nil {
 		log.Fatal(err)
 	}
